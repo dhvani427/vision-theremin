@@ -16,6 +16,7 @@ import { createMetrics } from "./metrics.js";
 import { drawPalmMarker } from "./overlay.js";
 import { createPitchGuide } from "./pitchGuide.js";
 import { createTheremin } from "./theremin.js";
+import { TRIAL_MS, createTimedTrial } from "./timedTrial.js";
 
 const menu = document.getElementById("menu");
 const player = document.getElementById("player");
@@ -32,11 +33,16 @@ const volumeFill = document.getElementById("volume-fill");
 const pitchChip = document.getElementById("pitch-chip");
 const volumeChip = document.getElementById("volume-chip");
 const fpsEl = document.getElementById("metric-fps");
+const avgFpsEl = document.getElementById("metric-avg-fps");
 const inferenceEl = document.getElementById("metric-inference");
 const bothEl = document.getElementById("metric-both");
 const framesEl = document.getElementById("metric-frames");
 const resetMetricsButton = document.getElementById("reset-metrics");
 const stopTrialButton = document.getElementById("stop-trial");
+const timedTrialButton = document.getElementById("start-timed-trial");
+const trialOverlay = document.getElementById("trial-overlay");
+const trialLabelEl = document.getElementById("trial-overlay-label");
+const trialValueEl = document.getElementById("trial-overlay-value");
 const pitchGuide = createPitchGuide(document.getElementById("pitch-guide"));
 
 // Hand colors come from the theme in style.css: the pitch hand is orange
@@ -58,6 +64,7 @@ let lastVideoTime = -1;
 
 const metrics = createMetrics();
 let lastMetricsRender = 0;
+const timedTrial = createTimedTrial();
 
 const lastSeen = { pitch: -Infinity, volume: -Infinity };
 let silent = true;
@@ -113,6 +120,7 @@ function updateHud(pitchHand, volumeHand) {
 function renderMetrics(now) {
   const m = metrics.snapshot(now);
   fpsEl.textContent = m.fps === null ? "—" : m.fps.toFixed(1);
+  avgFpsEl.textContent = m.avgFps === null ? "—" : m.avgFps.toFixed(1);
   inferenceEl.textContent =
     m.avgInferenceMs === null ? "— ms" : `${m.avgInferenceMs.toFixed(1)} ms`;
   bothEl.textContent =
@@ -125,7 +133,47 @@ function renderMetrics(now) {
   lastMetricsRender = now;
 }
 
+// Shows the countdown / remaining time on the video and updates the button.
+// Only touches the text when it changes, since this runs every frame.
+function renderTrial(now) {
+  const s = timedTrial.status(now);
+
+  let label = "";
+  let value = "";
+  let buttonText = `Start ${TRIAL_MS / 1000}-second trial`;
+  if (s.phase === "countdown") {
+    label = "Starting in";
+    value = String(s.countdownSeconds);
+    buttonText = "Get ready…";
+  } else if (s.phase === "running") {
+    label = "Trial";
+    value = `${(s.remainingMs / 1000).toFixed(1)} s`;
+    buttonText = "Trial running…";
+  } else if (s.phase === "done") {
+    label = "Trial complete";
+    value = "Done";
+  }
+
+  trialOverlay.hidden = s.phase === "idle";
+  trialOverlay.dataset.phase = s.phase;
+  if (trialLabelEl.textContent !== label) trialLabelEl.textContent = label;
+  if (trialValueEl.textContent !== value) trialValueEl.textContent = value;
+
+  const busy = s.phase === "countdown" || s.phase === "running";
+  timedTrialButton.disabled = busy;
+  if (timedTrialButton.textContent !== buttonText) timedTrialButton.textContent = buttonText;
+}
+
 function trackingLoop() {
+  // The timed trial is checked before this frame is counted, so a frame
+  // that arrives after the 20 seconds are up is not included.
+  const loopTime = performance.now();
+  const trialEvent = timedTrial.tick(loopTime);
+  if (trialEvent === "started") metrics.reset(loopTime);
+  if (trialEvent === "finished") metrics.stop(loopTime);
+  if (trialEvent) renderMetrics(loopTime);
+  renderTrial(loopTime);
+
   if (video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     const now = performance.now();
@@ -184,22 +232,39 @@ startButton.addEventListener("click", async () => {
   startButton.disabled = false;
   showPlayer(true);
   // Each session starts a fresh trial so idle time isn't counted.
+  timedTrial.cancel();
   metrics.reset(performance.now());
   renderMetrics(performance.now());
+  renderTrial(performance.now());
   trackingLoop();
 });
 
-// Freezes the metrics only; the instrument keeps playing as normal.
-stopTrialButton.addEventListener("click", () => {
+// Starts the optional timed trial: a countdown, then the metrics are reset
+// and collected for TRIAL_MS before freezing on their own. Until the
+// countdown ends, the numbers on screen stay as they were.
+timedTrialButton.addEventListener("click", () => {
   const now = performance.now();
-  metrics.stop(now);
-  renderMetrics(now);
+  timedTrial.start(now);
+  renderTrial(now);
 });
 
+// Freezes the metrics only; the instrument keeps playing as normal.
+// This also cancels a timed trial that is still counting down or running.
+stopTrialButton.addEventListener("click", () => {
+  const now = performance.now();
+  timedTrial.cancel();
+  metrics.stop(now);
+  renderMetrics(now);
+  renderTrial(now);
+});
+
+// Starts a fresh manual trial. This also cancels a timed trial in progress.
 resetMetricsButton.addEventListener("click", () => {
   const now = performance.now();
+  timedTrial.cancel();
   metrics.reset(now);
   renderMetrics(now);
+  renderTrial(now);
 });
 
 stopButton.addEventListener("click", () => {
@@ -213,6 +278,9 @@ stopButton.addEventListener("click", () => {
   stopCamera(stream);
   stream = null;
   video.srcObject = null;
+
+  timedTrial.cancel();
+  renderTrial(performance.now());
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   updateHud(null, null);

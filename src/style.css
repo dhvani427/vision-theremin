@@ -377,6 +377,49 @@ button:focus-visible {
   background: var(--orange);
 }
 
+/* ---------- Timed trial overlay ---------- */
+
+/* Top right of the video, opposite the "show both hands" hint. It shows the
+   3-2-1 countdown, then the time left in the trial, then "Trial complete". */
+.trial-overlay {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 0.5rem 0.85rem;
+  background: var(--paper);
+  border-right: 6px solid var(--orange);
+}
+
+.trial-overlay-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.trial-overlay-value {
+  font-size: 1.8rem;
+  font-weight: 600;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--orange);
+}
+
+/* The countdown is big so you can read it while getting your hands ready. */
+.trial-overlay[data-phase="countdown"] .trial-overlay-value {
+  min-width: 1.4ch;
+  font-size: 3.4rem;
+  text-align: right;
+}
+
+.trial-overlay[data-phase="done"] .trial-overlay-value {
+  color: var(--ink);
+}
+
 /* ---------- Pitch guide ---------- */
 
 /* Same width as the video, so a note sits right under the spot on the video
@@ -650,8 +693,22 @@ button:focus-visible {
 
 .metrics-actions {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.5rem;
   margin-left: auto;
+}
+
+/* The optional timed trial gets the accent color so it stands out from the
+   manual Stop / Reset buttons. */
+.btn-secondary.btn-trial {
+  color: var(--orange);
+  border-color: var(--orange);
+}
+
+.btn-secondary.btn-trial:hover:not(:disabled) {
+  color: var(--paper);
+  background: var(--orange);
 }
 
 .btn-secondary:disabled {

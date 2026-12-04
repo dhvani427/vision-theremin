@@ -45,13 +45,18 @@ frame is one new video frame passed to MediaPipe.
 
 | Metric | How it is calculated |
 |---|---|
-| **FPS** | Processed frames in the last 1 second, divided by the time elapsed (up to 1 second) |
+| **Live FPS (1 s)** | Processed frames in the last 1 second, divided by the time elapsed (up to 1 second). Useful while playing; blank once a trial is stopped |
+| **Avg FPS (trial)** | All processed frames since the trial started, divided by the actual time elapsed since then. When a trial stops (manually or after 20 seconds) the elapsed time ends there, so the value freezes |
 | **Avg inference** | Mean time spent inside MediaPipe's `detectForVideo` call, over all frames since the last reset |
 | **Both hands detected** | Percentage of processed frames since the last reset where both hands were detected |
 | **Frames** | Number of processed frames since the last reset |
 
-**Reset trial** starts a new trial. **Stop trial** freezes the numbers so
-lowering your hands afterwards doesn't change the result.
+**Start 20-second trial** gives a 3-second countdown to get both hands in
+position, then resets the numbers, collects for 20 seconds and freezes them
+automatically. The camera and instrument keep running. **Reset trial** starts a
+new manual trial, and **Stop trial** freezes the numbers so lowering your hands
+afterwards doesn't change the result. Either one also cancels a timed trial
+that is in progress.
 
 ## Authors
 - Rishan Baweja
