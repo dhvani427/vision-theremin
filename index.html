@@ -15,6 +15,29 @@
       rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&display=swap"
     />
+  <style>
+  .hand-guide {
+    margin: 1.25rem 0;
+    max-width: 34rem;
+    text-align: left;
+  }
+
+  .hand-guide h2 {
+    font-size: 1rem;
+    margin: 0 0 0.5rem;
+  }
+
+  .hand-guide ol {
+    margin: 0;
+    padding-left: 1.3rem;
+  }
+
+  .hand-guide li {
+    margin: 0.35rem 0;
+    line-height: 1.45;
+  }
+</style>
+  
   </head>
   <body>
     <main id="menu" class="menu">
@@ -33,6 +56,18 @@
           </div>
         </div>
 
+        <section class="hand-guide" aria-labelledby="hand-guide-title">
+          <h2 id="hand-guide-title">Get ready to play</h2>
+          <ol>
+            <li>Face your camera in a well-lit space.</li>
+            <li>Hold both hands up in front of you, with your palms and fingers visible.</li>
+            <li>Keep your hands separated and inside the camera view. Both hands must be visible to play.</li>
+            <li>Move your right hand left or right to change pitch.</li>
+            <li>Raise your left hand for more volume; lower it for less.</li>
+          </ol>
+          <p>Click Start playing and allow camera access when your browser asks.</p>
+        </section>
+        
         <button id="start-button" class="btn-primary">Start playing</button>
         <p id="status" class="status" role="status"></p>
       </div>
