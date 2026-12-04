@@ -72,6 +72,13 @@ export function uToFrequency(u) {
   return midiToFrequency(LOW_MIDI + 12 * OCTAVES * t);
 }
 
+// The inverse of uToFrequency: where across the screen (u, 0 to 1) a note sits.
+// The pitch guide uses this so its labels always line up with the real mapping.
+export function midiToU(midi) {
+  const t = (midi - LOW_MIDI) / (12 * OCTAVES);
+  return PITCH_U_MIN + t * (PITCH_U_MAX - PITCH_U_MIN);
+}
+
 // Squared because perceived loudness isn't linear in gain.
 export function yToGain(y) {
   const t = clamp01((VOLUME_Y_SILENT - y) / (VOLUME_Y_SILENT - VOLUME_Y_LOUD));
