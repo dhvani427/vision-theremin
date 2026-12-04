@@ -14,6 +14,7 @@ import {
 } from "./mapping.js";
 import { createMetrics } from "./metrics.js";
 import { drawPalmMarker } from "./overlay.js";
+import { createPitchGuide } from "./pitchGuide.js";
 import { createTheremin } from "./theremin.js";
 
 const menu = document.getElementById("menu");
@@ -36,6 +37,7 @@ const bothEl = document.getElementById("metric-both");
 const framesEl = document.getElementById("metric-frames");
 const resetMetricsButton = document.getElementById("reset-metrics");
 const stopTrialButton = document.getElementById("stop-trial");
+const pitchGuide = createPitchGuide(document.getElementById("pitch-guide"));
 
 // Hand colors come from the theme in style.css: the pitch hand is orange
 // with white details, the volume hand white with orange details.
@@ -105,6 +107,7 @@ function updateHud(pitchHand, volumeHand) {
   volumeFill.style.width = `${silent ? 0 : (gain / MAX_GAIN) * 100}%`;
   pitchChip.classList.toggle("on", Boolean(pitchHand));
   volumeChip.classList.toggle("on", Boolean(volumeHand));
+  pitchGuide.update(pitchHand);
 }
 
 function renderMetrics(now) {

@@ -277,7 +277,7 @@ button:focus-visible {
   /* --aspect is set from the camera's real resolution in main.js */
   --aspect: 1.7778;
   /* As wide as possible while the whole player still fits the viewport height */
-  --stage-width: min(100%, max(20rem, calc((100dvh - 270px) * var(--aspect))));
+  --stage-width: min(100%, max(20rem, calc((100dvh - 355px) * var(--aspect))));
 
   min-height: 100dvh;
   display: flex;
@@ -289,6 +289,7 @@ button:focus-visible {
 
 .player-bar,
 .stage,
+.pitch-guide,
 .hud,
 .metrics {
   width: var(--stage-width);
@@ -374,6 +375,159 @@ button:focus-visible {
   width: 0.6rem;
   height: 0.6rem;
   background: var(--orange);
+}
+
+/* ---------- Pitch guide ---------- */
+
+/* Same width as the video, so a note sits right under the spot on the video
+   where the pitch hand plays it. Notes, ticks and the playable range are
+   placed by src/pitchGuide.js. */
+.pitch-guide {
+  --line-y: 1.5rem;
+  position: relative;
+}
+
+.pitch-scale {
+  position: relative;
+  height: 3.9rem;
+  transition: opacity 0.15s ease;
+}
+
+/* The whole width of the video, faint: pitch stays at the ends out here. */
+.pitch-scale::before {
+  content: "";
+  position: absolute;
+  top: var(--line-y);
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line);
+}
+
+/* The playable range */
+.pitch-range {
+  position: absolute;
+  top: var(--line-y);
+  height: 2px;
+  background: var(--ink);
+}
+
+.pitch-tick {
+  position: absolute;
+  top: var(--line-y);
+  width: 1.5px;
+  height: 5px;
+  margin-left: -0.75px;
+  background: var(--muted);
+}
+
+.pitch-tick-minor {
+  height: 9px;
+}
+
+.pitch-tick-octave {
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+
+.pitch-label {
+  position: absolute;
+  top: 0.2rem;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.pitch-label-minor {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.pitch-end {
+  position: absolute;
+  top: 2.6rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pitch-end-high {
+  transform: translateX(-100%);
+  margin-right: -0.18em; /* cancel the trailing letter-spacing */
+}
+
+/* A circle on the line with a short stem, in the pitch hand's orange. */
+.pitch-marker {
+  position: absolute;
+  top: calc(var(--line-y) - 8px + 1px);
+  left: 30%;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  background: var(--orange);
+  border: 3px solid var(--paper);
+  border-radius: 50%;
+  box-sizing: border-box;
+  transition: left 60ms linear, opacity 0.15s ease;
+}
+
+.pitch-marker::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 2px;
+  height: 0.9rem;
+  margin-left: -1px;
+  background: var(--orange);
+}
+
+/* Sits in the row below the ticks (where Low and High are), so it never
+   covers a note. */
+.pitch-status {
+  position: absolute;
+  top: 2.55rem;
+  left: 50%;
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.pitch-status::before {
+  content: "";
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--orange);
+}
+
+/* Pitch hand not detected: dim the guide, hide the marker, say why. */
+.pitch-guide.no-hand .pitch-scale {
+  opacity: 0.4;
+}
+
+.pitch-guide.no-hand .pitch-end {
+  visibility: hidden;
+}
+
+.pitch-guide.no-hand .pitch-marker {
+  opacity: 0;
+}
+
+.pitch-guide.no-hand .pitch-status {
+  display: flex;
 }
 
 .hud {
@@ -508,6 +662,11 @@ button:focus-visible {
 }
 
 @media (max-width: 640px) {
+  /* Not enough room for the extra E and G labels */
+  .pitch-label-minor {
+    display: none;
+  }
+
   .hud {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 1rem 1.5rem;
