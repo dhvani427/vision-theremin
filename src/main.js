@@ -12,6 +12,7 @@ import {
   uToFrequency,
   yToGain,
 } from "./mapping.js";
+import { createMetrics } from "./metrics.js";
 import { drawPalmMarker } from "./overlay.js";
 import { createTheremin } from "./theremin.js";
 
@@ -29,6 +30,12 @@ const hzEl = document.getElementById("hz");
 const volumeFill = document.getElementById("volume-fill");
 const pitchChip = document.getElementById("pitch-chip");
 const volumeChip = document.getElementById("volume-chip");
+const fpsEl = document.getElementById("metric-fps");
+const inferenceEl = document.getElementById("metric-inference");
+const bothEl = document.getElementById("metric-both");
+const framesEl = document.getElementById("metric-frames");
+const resetMetricsButton = document.getElementById("reset-metrics");
+const stopTrialButton = document.getElementById("stop-trial");
 
 // Hand colors come from the theme in style.css: the pitch hand is orange
 // with white details, the volume hand white with orange details.
@@ -37,12 +44,18 @@ const ORANGE = theme.getPropertyValue("--orange").trim();
 const WHITE = theme.getPropertyValue("--paper").trim();
 // How long to hold the last value when a hand drops out, before fading.
 const HOLD_MS = 150;
+// How often the metrics readout refreshes. Updating every frame makes the
+// numbers too jumpy to read.
+const METRICS_REFRESH_MS = 250;
 
 let handLandmarker;
 let theremin;
 let stream;
 let rafId;
 let lastVideoTime = -1;
+
+const metrics = createMetrics();
+let lastMetricsRender = 0;
 
 const lastSeen = { pitch: -Infinity, volume: -Infinity };
 let silent = true;
@@ -94,16 +107,38 @@ function updateHud(pitchHand, volumeHand) {
   volumeChip.classList.toggle("on", Boolean(volumeHand));
 }
 
+function renderMetrics(now) {
+  const m = metrics.snapshot(now);
+  fpsEl.textContent = m.fps === null ? "—" : m.fps.toFixed(1);
+  inferenceEl.textContent =
+    m.avgInferenceMs === null ? "— ms" : `${m.avgInferenceMs.toFixed(1)} ms`;
+  bothEl.textContent =
+    m.bothHandsPercent === null ? "— %" : `${m.bothHandsPercent.toFixed(1)} %`;
+  framesEl.textContent = String(m.frames);
+
+  const stopped = metrics.isStopped();
+  stopTrialButton.disabled = stopped;
+  stopTrialButton.textContent = stopped ? "Trial stopped" : "Stop trial";
+  lastMetricsRender = now;
+}
+
 function trackingLoop() {
   if (video.currentTime !== lastVideoTime) {
     lastVideoTime = video.currentTime;
     const now = performance.now();
     const result = detectHands(handLandmarker, video, now);
+    // Time spent inside the detection call only (not drawing or audio).
+    const inferenceMs = performance.now() - now;
     const { pitchHand, volumeHand } = assignHands(result);
+    metrics.recordFrame(now, inferenceMs, Boolean(pitchHand && volumeHand));
     updateSound(pitchHand, volumeHand, now);
     drawOverlay(pitchHand, volumeHand);
     updateHud(pitchHand, volumeHand);
   }
+
+  const frameTime = performance.now();
+  if (frameTime - lastMetricsRender >= METRICS_REFRESH_MS) renderMetrics(frameTime);
+
   rafId = requestAnimationFrame(trackingLoop);
 }
 
@@ -145,7 +180,23 @@ startButton.addEventListener("click", async () => {
   setStatus("");
   startButton.disabled = false;
   showPlayer(true);
+  // Each session starts a fresh trial so idle time isn't counted.
+  metrics.reset(performance.now());
+  renderMetrics(performance.now());
   trackingLoop();
+});
+
+// Freezes the metrics only; the instrument keeps playing as normal.
+stopTrialButton.addEventListener("click", () => {
+  const now = performance.now();
+  metrics.stop(now);
+  renderMetrics(now);
+});
+
+resetMetricsButton.addEventListener("click", () => {
+  const now = performance.now();
+  metrics.reset(now);
+  renderMetrics(now);
 });
 
 stopButton.addEventListener("click", () => {

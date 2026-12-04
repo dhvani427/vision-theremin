@@ -277,7 +277,7 @@ button:focus-visible {
   /* --aspect is set from the camera's real resolution in main.js */
   --aspect: 1.7778;
   /* As wide as possible while the whole player still fits the viewport height */
-  --stage-width: min(100%, max(20rem, calc((100dvh - 200px) * var(--aspect))));
+  --stage-width: min(100%, max(20rem, calc((100dvh - 270px) * var(--aspect))));
 
   min-height: 100dvh;
   display: flex;
@@ -289,7 +289,8 @@ button:focus-visible {
 
 .player-bar,
 .stage,
-.hud {
+.hud,
+.metrics {
   width: var(--stage-width);
 }
 
@@ -468,6 +469,42 @@ button:focus-visible {
 
 .chip-volume.on {
   --dot: var(--paper);
+}
+
+/* ---------- Tracking metrics ---------- */
+
+.metrics {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2rem;
+  padding-top: 0.75rem;
+  border-top: 1.5px solid var(--line);
+}
+
+.metric {
+  min-width: 5.5rem;
+}
+
+.metric-value {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 600;
+  /* Equal-width digits so the numbers don't jitter as they update */
+  font-variant-numeric: tabular-nums;
+}
+
+.metrics-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.btn-secondary:disabled {
+  color: var(--muted);
+  border-color: var(--line);
+  background: transparent;
+  cursor: default;
 }
 
 @media (max-width: 640px) {

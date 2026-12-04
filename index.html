@@ -84,6 +84,30 @@
           <span id="volume-chip" class="chip chip-volume"><span class="dot"></span>Volume hand</span>
         </div>
       </div>
+
+      <!-- Tracking metrics for evaluation trials (see src/metrics.js) -->
+      <div class="metrics" aria-label="Tracking metrics">
+        <div class="metric">
+          <span class="hud-label">FPS</span>
+          <span id="metric-fps" class="metric-value">—</span>
+        </div>
+        <div class="metric">
+          <span class="hud-label">Avg inference</span>
+          <span id="metric-inference" class="metric-value">— ms</span>
+        </div>
+        <div class="metric">
+          <span class="hud-label">Both hands detected</span>
+          <span id="metric-both" class="metric-value">— %</span>
+        </div>
+        <div class="metric">
+          <span class="hud-label">Frames</span>
+          <span id="metric-frames" class="metric-value">0</span>
+        </div>
+        <div class="metrics-actions">
+          <button id="stop-trial" class="btn-secondary" type="button">Stop trial</button>
+          <button id="reset-metrics" class="btn-secondary" type="button">Reset trial</button>
+        </div>
+      </div>
     </section>
 
     <script type="module" src="/src/main.js"></script>
