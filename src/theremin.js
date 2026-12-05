@@ -10,14 +10,21 @@ export function createTheremin() {
   const audioContext = new AudioContext();
   const oscillator = audioContext.createOscillator();
   const volume = audioContext.createGain();
+  // A second tap on the signal so it can be captured with MediaRecorder,
+  // independent of what's audibly playing through the speakers.
+  const recordingDestination = audioContext.createMediaStreamDestination();
 
   oscillator.type = "sine";
   volume.gain.value = 0;
-  oscillator.connect(volume).connect(audioContext.destination);
+  oscillator.connect(volume);
+  volume.connect(audioContext.destination);
+  volume.connect(recordingDestination);
   oscillator.start();
   audioContext.resume();
 
   return {
+    // MediaStream of the raw theremin output, for src/recorder.js.
+    stream: recordingDestination.stream,
     // jump skips the glide, for the first note after silence
     setFrequency(hz, jump = false) {
       const now = audioContext.currentTime;

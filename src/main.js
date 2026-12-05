@@ -17,6 +17,7 @@ import { createMetrics } from "./metrics.js";
 import { drawPalmMarker } from "./overlay.js";
 import { createPitchGuide } from "./pitchGuide.js";
 import { createTheremin } from "./theremin.js";
+import { createRecorder } from "./recorder.js";
 import { TRIAL_MS, createTimedTrial } from "./timedTrial.js";
 
 const menu = document.getElementById("menu");
@@ -27,6 +28,8 @@ const ctx = canvas.getContext("2d");
 const statusEl = document.getElementById("status");
 const startButton = document.getElementById("start-button");
 const stopButton = document.getElementById("stop-button");
+const recordButton = document.getElementById("record-button");
+const recordingDownload = document.getElementById("recording-download");
 const hintEl = document.getElementById("hint");
 const noteEl = document.getElementById("note");
 const hzEl = document.getElementById("hz");
@@ -62,6 +65,9 @@ let theremin;
 let stream;
 let rafId;
 let lastVideoTime = -1;
+let recorder;
+let recording = false;
+let lastRecordingUrl = null;
 
 const metrics = createMetrics();
 let lastMetricsRender = 0;
@@ -306,7 +312,42 @@ resetMetricsButton.addEventListener("click", () => {
   renderTrial(now);
 });
 
+recordButton.addEventListener("click", async () => {
+  if (!recording) {
+    if (!recorder) recorder = createRecorder(theremin.stream);
+    recordingDownload.hidden = true;
+    recorder.start();
+    recording = true;
+    recordButton.textContent = "Stop recording";
+    return;
+  }
+
+  recording = false;
+  recordButton.textContent = "Record";
+  recordButton.disabled = true;
+  const url = await recorder.stop();
+  recordButton.disabled = false;
+
+  // Release the previous recording's blob URL before replacing it.
+  if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl);
+  lastRecordingUrl = url;
+  recordingDownload.href = url;
+  recordingDownload.hidden = false;
+});
+
 stopButton.addEventListener("click", () => {
+  // A recorder left running would reject the next start() call as "already recording".
+  if (recording) {
+    recording = false;
+    recordButton.textContent = "Record";
+    recorder.stop().then((url) => {
+      if (lastRecordingUrl) URL.revokeObjectURL(lastRecordingUrl);
+      lastRecordingUrl = url;
+      recordingDownload.href = url;
+      recordingDownload.hidden = false;
+    });
+  }
+
   cancelAnimationFrame(rafId);
   theremin.fadeOut();
   silent = true;
