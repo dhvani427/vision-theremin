@@ -12,6 +12,7 @@ import {
   uToFrequency,
   yToGain,
 } from "./mapping.js";
+import { FIST_ENTER, FIST_EXIT, createFistDetector } from "./fingers.js";
 import { createMetrics } from "./metrics.js";
 import { drawPalmMarker } from "./overlay.js";
 import { createPitchGuide } from "./pitchGuide.js";
@@ -71,6 +72,32 @@ let silent = true;
 let frequency = 0;
 let gain = 0;
 
+// A fist on either hand mutes the instrument. Each hand has its own detector
+// because a fist is read from that hand's finger landmarks (see fingers.js).
+const fistDetectors = {
+  pitch: createFistDetector(HOLD_MS),
+  volume: createFistDetector(HOLD_MS),
+};
+let muted = false;
+
+// Adding ?debugFist to the address shows each hand's live fist ratio on the
+// video, for checking the thresholds in fingers.js against your own camera.
+let fistDebugEl = null;
+if (new URLSearchParams(location.search).has("debugFist")) {
+  fistDebugEl = document.createElement("p");
+  fistDebugEl.className = "debug-readout";
+  document.querySelector(".stage").append(fistDebugEl);
+}
+
+function showFistDebug() {
+  const fmt = (r) => (r === null ? "—" : r.toFixed(2));
+  fistDebugEl.textContent =
+    `fist ratio: pitch ${fmt(fistDetectors.pitch.ratio)} | ` +
+    `volume ${fmt(fistDetectors.volume.ratio)} | ` +
+    `fist below ${FIST_ENTER}, open above ${FIST_EXIT}` +
+    (muted ? " | MUTED" : "");
+}
+
 function updateSound(pitchHand, volumeHand, now) {
   if (pitchHand) {
     frequency = uToFrequency(pitchHand.u);
@@ -81,8 +108,15 @@ function updateSound(pitchHand, volumeHand, now) {
     lastSeen.volume = now;
   }
 
+  // Both detectors are updated every frame, so neither is skipped.
+  const aspect = video.videoWidth / video.videoHeight;
+  const pitchFist = fistDetectors.pitch.update(pitchHand?.landmarks ?? null, aspect, now);
+  const volumeFist = fistDetectors.volume.update(volumeHand?.landmarks ?? null, aspect, now);
+  muted = pitchFist || volumeFist;
+  if (fistDebugEl) showFistDebug();
+
   const playing =
-    now - lastSeen.pitch <= HOLD_MS && now - lastSeen.volume <= HOLD_MS;
+    !muted && now - lastSeen.pitch <= HOLD_MS && now - lastSeen.volume <= HOLD_MS;
   if (playing) {
     // Jump straight to the note on the first frame after silence.
     theremin.setFrequency(frequency, silent);
@@ -107,8 +141,13 @@ function drawOverlay(pitchHand, volumeHand) {
   }
 }
 
+const HINT_DEFAULT = hintEl.textContent;
+const HINT_MUTED = "Fist: muted. Open your hand to play";
+
 function updateHud(pitchHand, volumeHand) {
   hintEl.hidden = !silent;
+  const hintText = muted ? HINT_MUTED : HINT_DEFAULT;
+  if (hintEl.textContent !== hintText) hintEl.textContent = hintText;
   noteEl.textContent = silent ? "—" : noteName(frequency);
   hzEl.textContent = silent ? "— Hz" : `${Math.round(frequency)} Hz`;
   volumeFill.style.width = `${silent ? 0 : (gain / MAX_GAIN) * 100}%`;
@@ -271,6 +310,9 @@ stopButton.addEventListener("click", () => {
   cancelAnimationFrame(rafId);
   theremin.fadeOut();
   silent = true;
+  muted = false;
+  fistDetectors.pitch.reset();
+  fistDetectors.volume.reset();
   lastSeen.pitch = -Infinity;
   lastSeen.volume = -Infinity;
   lastVideoTime = -1;

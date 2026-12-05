@@ -19,7 +19,8 @@ a CDN.
 2. Move your **right hand** left and right to change the pitch.
 3. Move your **left hand** up and down to change the volume. Low in the frame is
    silent and high is loud.
-4. Lower or hide a hand to stop the sound. Click **Stop** to end the session.
+4. Make a **fist** with either hand to mute. Open the hand again to resume.
+5. Lower or hide a hand to stop the sound. Click **Stop** to end the session.
 
 ## How it works
 ```
@@ -38,6 +39,13 @@ fingertip.
 
 Sound is a sine wave made with the Web Audio API. It plays only while both hands
 are visible, and fades out if either is lost for more than about 150 ms.
+
+A fist is detected from the finger landmarks: for each finger, the distance from
+the wrist to the fingertip is compared with the distance from the wrist to the
+middle knuckle. An open finger gives a ratio well above 1 and a curled finger
+gives a ratio below 1, so the average over the four fingers is below about 0.95
+for a fist. Different enter and exit values (0.95 and 1.15) stop it flickering.
+Adding `?debugFist` to the address shows each hand's live ratio on the video.
 
 ## Live metrics
 The strip under the video helps evaluate tracking during a trial. A processed

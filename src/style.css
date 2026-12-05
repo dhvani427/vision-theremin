@@ -377,6 +377,20 @@ button:focus-visible {
   background: var(--orange);
 }
 
+/* Only shown with ?debugFist (see main.js) */
+.debug-readout {
+  position: absolute;
+  left: 1rem;
+  bottom: 1rem;
+  max-width: calc(100% - 2rem);
+  margin: 0;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper);
+  background: var(--ink);
+}
+
 /* ---------- Timed trial overlay ---------- */
 
 /* Top right of the video, opposite the "show both hands" hint. It shows the
