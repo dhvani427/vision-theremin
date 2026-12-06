@@ -49,6 +49,9 @@ const trialOverlay = document.getElementById("trial-overlay");
 const trialLabelEl = document.getElementById("trial-overlay-label");
 const trialValueEl = document.getElementById("trial-overlay-value");
 const pitchGuide = createPitchGuide(document.getElementById("pitch-guide"));
+const musicSheet = createMusicSheet(
+  document.getElementById("music-sheet")
+);
 
 // Hand colors come from the theme in style.css: the pitch hand is orange
 // with white details, the volume hand white with orange details.
@@ -229,6 +232,14 @@ function trackingLoop() {
     const { pitchHand, volumeHand } = assignHands(result);
     metrics.recordFrame(now, inferenceMs, Boolean(pitchHand && volumeHand));
     updateSound(pitchHand, volumeHand, now);
+    musicSheet.update(
+  frequency,
+  Boolean(pitchHand && volumeHand) &&
+    !silent &&
+    !muted &&
+    gain > 0.005,
+  now
+);
     drawOverlay(pitchHand, volumeHand);
     updateHud(pitchHand, volumeHand);
   }
@@ -338,6 +349,7 @@ recordButton.addEventListener("click", async () => {
 
 stopButton.addEventListener("click", () => {
   // A recorder left running would reject the next start() call as "already recording".
+  musicSheet.stop();
   if (recording) {
     recording = false;
     recordButton.textContent = "Record";
