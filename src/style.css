@@ -751,3 +751,51 @@ button:focus-visible {
     grid-column: 1 / -1;
   }
 }
+.music-sheet {
+  width: var(--stage-width);
+  background: white;
+  color: #222;
+  border: 1px solid #ddd;
+  border-radius: 12px;
+  padding: 20px;
+  margin: 12px 0;
+  text-align: center;
+}
+
+.music-sheet h2 {
+  font-size: 1.3rem;
+  margin-bottom: 12px;
+}
+
+.song-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+#sheet-notes {
+  max-width: 650px;
+  margin: 12px auto;
+}
+
+#sheet-notes svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+#song-target {
+  font-weight: 600;
+  color: #ff4f00;
+}
+
+#song-feedback {
+  min-height: 24px;
+  font-size: 0.95rem;
+}
+
+#song-progress {
+  width: 100%;
+  height: 10px;
+  accent-color: #ff4f00;
+}
