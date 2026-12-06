@@ -1,5 +1,6 @@
 import "./style.css";
 import { startCamera, stopCamera } from "./camera.js";
+import { createMusicSheet } from "./musicSheet.js";
 import {
   createHandLandmarker,
   detectHands,
