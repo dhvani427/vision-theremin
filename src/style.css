@@ -858,3 +858,73 @@ button:focus-visible {
   height: 10px;
   accent-color: #ff4f00;
 }
+
+/* ---------- Wide screens: song card beside the video ----------
+   Stacked, the sheet music ends up below the fold, so you can't see your
+   hands and the notes at once. When there is room, the video, pitch guide and
+   readouts stay in the left column and the song card goes in a column to
+   their right, with the metrics strip running full width underneath. This
+   block is last so it overrides the widths above. */
+@media (min-width: 1000px) {
+  .player {
+    --sheet-width: 28rem;
+    --column-gap: 1.5rem;
+    /* Same height-based limit as before, but leaving room for the song card */
+    --stage-width: min(
+      calc(100% - var(--sheet-width) - var(--column-gap)),
+      max(20rem, calc((100dvh - 355px) * var(--aspect)))
+    );
+
+    display: grid;
+    grid-template-columns: var(--stage-width) var(--sheet-width);
+    /* The metrics strip runs under both columns: the five numbers and three
+       buttons need more room than the video column alone. */
+    grid-template-areas:
+      "bar     bar"
+      "stage   sheet"
+      "guide   sheet"
+      "hud     sheet"
+      "metrics metrics";
+    grid-template-rows: auto auto auto 1fr auto;
+    justify-content: center;
+    align-content: start;
+    align-items: start;
+    gap: 1rem var(--column-gap);
+  }
+
+  /* The columns are already the right width. A percentage width written in
+     terms of --stage-width would be taken from the column, so reset it. */
+  .player-bar,
+  .stage,
+  .pitch-guide,
+  .hud,
+  .metrics {
+    width: 100%;
+  }
+
+  .player-bar {
+    grid-area: bar;
+  }
+
+  .stage {
+    grid-area: stage;
+  }
+
+  .pitch-guide {
+    grid-area: guide;
+  }
+
+  .hud {
+    grid-area: hud;
+  }
+
+  .metrics {
+    grid-area: metrics;
+  }
+
+  .music-sheet {
+    grid-area: sheet;
+    width: 100%;
+    margin: 0;
+  }
+}
