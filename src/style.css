@@ -447,6 +447,12 @@ button:focus-visible {
 .pitch-scale {
   position: relative;
   height: 3.9rem;
+}
+
+/* Everything on the scale fades together when the hand isn't detected, except
+   the song's target (see .pitch-target), which still shows where to aim. */
+.pitch-scale::before,
+.pitch-scale > :not(.pitch-target, .pitch-marker) {
   transition: opacity 0.15s ease;
 }
 
@@ -520,6 +526,44 @@ button:focus-visible {
   margin-right: -0.18em; /* cancel the trailing letter-spacing */
 }
 
+/* The note a song asks for next (src/pitchGuide.js setTarget). The band covers
+   the pitches that count as that note, so aim the marker inside it. Both turn
+   green while the marker is inside, matching the sheet music's green. */
+.pitch-target-band {
+  position: absolute;
+  top: 0;
+  height: calc(var(--line-y) + 1.1rem);
+  transform: translateX(-50%);
+  background: rgba(255, 79, 0, 0.14);
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+}
+
+.pitch-target-tag {
+  position: absolute;
+  top: 0.05rem;
+  padding: 0.05rem 0.4rem;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--paper);
+  background: var(--orange);
+}
+
+.pitch-target-band.on-target {
+  background: rgba(22, 163, 74, 0.2);
+  box-shadow: inset 0 0 0 2px #16a34a;
+}
+
+.pitch-target-tag.on-target {
+  background: #16a34a;
+}
+
+/* The tag takes the place of the note labels right next to the target. */
+.pitch-label-covered {
+  visibility: hidden;
+}
+
 /* A circle on the line with a short stem, in the pitch hand's orange. */
 .pitch-marker {
   position: absolute;
@@ -571,7 +615,8 @@ button:focus-visible {
 }
 
 /* Pitch hand not detected: dim the guide, hide the marker, say why. */
-.pitch-guide.no-hand .pitch-scale {
+.pitch-guide.no-hand .pitch-scale::before,
+.pitch-guide.no-hand .pitch-scale > :not(.pitch-target, .pitch-marker) {
   opacity: 0.4;
 }
 

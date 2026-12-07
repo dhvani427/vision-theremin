@@ -19,6 +19,10 @@ const frequencies = {
   A4: 440.00
 };
 
+// How far from the target note (in cents, 100 = one semitone) still counts.
+// The pitch guide reads this too, so the band it draws is the real zone.
+export const TOLERANCE_CENTS = 45;
+
 const positions = {
   C4: 90,
   D4: 84,
@@ -190,7 +194,7 @@ export function createMusicSheet(container) {
     const difference =
       1200 * Math.log2(frequency / expected);
 
-    if (Math.abs(difference) <= 45) {
+    if (Math.abs(difference) <= TOLERANCE_CENTS) {
       if (holdStart === null) {
         holdStart = now;
       }
@@ -228,8 +232,16 @@ export function createMusicSheet(container) {
     feedback.textContent = "Press Start song to play.";
   }
 
+  // The note to play right now, or null when no song is being played
+  // (not started, stopped, or finished). Used by the pitch guide.
+  function getTarget() {
+    if (!enabled || currentIndex >= song.length) return null;
+    const note = song[currentIndex];
+    return { note, frequency: frequencies[note] };
+  }
+
   render();
   stop();
 
-  return { update, reset, stop };
+  return { update, reset, stop, getTarget };
 }

@@ -1,6 +1,6 @@
 import "./style.css";
 import { startCamera, stopCamera } from "./camera.js";
-import { createMusicSheet } from "./musicSheet.js";
+import { TOLERANCE_CENTS, createMusicSheet } from "./musicSheet.js";
 import {
   createHandLandmarker,
   detectHands,
@@ -240,6 +240,8 @@ function trackingLoop() {
     gain > 0.005,
   now
 );
+    // Show the song's next note on the pitch guide (null when no song is on).
+    pitchGuide.setTarget(musicSheet.getTarget(), TOLERANCE_CENTS);
     drawOverlay(pitchHand, volumeHand);
     updateHud(pitchHand, volumeHand);
   }
@@ -350,6 +352,7 @@ recordButton.addEventListener("click", async () => {
 stopButton.addEventListener("click", () => {
   // A recorder left running would reject the next start() call as "already recording".
   musicSheet.stop();
+  pitchGuide.setTarget(null);
   if (recording) {
     recording = false;
     recordButton.textContent = "Record";

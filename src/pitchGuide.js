@@ -18,6 +18,10 @@ const HIGH_MIDI = LOW_MIDI + 12 * OCTAVES;
 // hidden on narrow screens where the labels would run into each other.
 const MINOR_LABELED = new Set([4, 7]);
 
+// A song's target tag sits where the note labels are, so the labels this close
+// to the target (in semitones) are hidden while it is shown.
+const TAG_CLEARANCE_SEMITONES = 2;
+
 function percent(u) {
   return `${u * 100}%`;
 }
@@ -47,7 +51,17 @@ export function createPitchGuide(guide) {
   const highEnd = makeElement("pitch-end pitch-end-high", "High");
   highEnd.style.left = percent(highU);
 
-  const parts = [range, lowEnd, highEnd];
+  // The song's target note: a band over the range of pitches that count as
+  // that note, and a tag with its name. Both stay hidden until setTarget().
+  // The band comes first so everything else is drawn on top of it.
+  const targetBand = makeElement("pitch-target pitch-target-band");
+  const targetTag = makeElement("pitch-target pitch-target-tag");
+  targetBand.hidden = true;
+  targetTag.hidden = true;
+  let target = null; // { midi, toleranceCents } while a song is running
+
+  const parts = [targetBand, range, lowEnd, highEnd];
+  const labels = [];
 
   // One tick per semitone, taller for C and labeled for C, E and G.
   for (let midi = LOW_MIDI; midi <= HIGH_MIDI; midi++) {
@@ -67,9 +81,11 @@ export function createPitchGuide(guide) {
         noteName(midiToFrequency(midi)),
       );
       label.style.left = percent(midiToU(midi));
+      labels.push({ el: label, midi });
       parts.push(label);
     }
   }
+  parts.push(targetTag);
 
   // Added before the marker so the marker is drawn on top.
   scale.prepend(...parts);
@@ -78,13 +94,58 @@ export function createPitchGuide(guide) {
     // pitchHand is null when the pitch hand isn't detected.
     update(pitchHand) {
       guide.classList.toggle("no-hand", !pitchHand);
-      if (!pitchHand) return;
+      if (!pitchHand) {
+        targetBand.classList.remove("on-target");
+        targetTag.classList.remove("on-target");
+        return;
+      }
 
       // Go through the real pitch, so the marker shows the note that is
       // actually being played (and stops at the ends when the hand goes
       // beyond the playable range, like the sound does).
       const midi = frequencyToMidi(uToFrequency(pitchHand.u));
       marker.style.left = percent(midiToU(midi));
+
+      // Turns the target green while the marker is inside the zone that counts.
+      const onTarget =
+        target !== null && Math.abs(midi - target.midi) * 100 <= target.toleranceCents;
+      targetBand.classList.toggle("on-target", onTarget);
+      targetTag.classList.toggle("on-target", onTarget);
+    },
+
+    // Shows the note a song wants next, or clears it with null.
+    // target is { note: "D4", frequency: 293.66 }; toleranceCents is how far
+    // off the pitch can be and still count. Safe to call every frame: nothing
+    // is touched unless the note changes.
+    setTarget(next, toleranceCents) {
+      const midi = next ? frequencyToMidi(next.frequency) : null;
+      if (midi === (target ? target.midi : null)) return;
+
+      target = next ? { midi, toleranceCents } : null;
+      targetBand.hidden = targetTag.hidden = target === null;
+
+      // Rounded to the nearest note: a song's frequencies are rounded decimals,
+      // which would otherwise put one side of the target just outside the limit.
+      const targetNote = target === null ? null : Math.round(midi);
+      for (const { el, midi: labelMidi } of labels) {
+        el.classList.toggle(
+          "pitch-label-covered",
+          targetNote !== null && Math.abs(labelMidi - targetNote) <= TAG_CLEARANCE_SEMITONES,
+        );
+      }
+      if (target === null) {
+        targetBand.classList.remove("on-target");
+        targetTag.classList.remove("on-target");
+        return;
+      }
+
+      const semitones = toleranceCents / 100;
+      const lowU = midiToU(midi - semitones);
+      const highU = midiToU(midi + semitones);
+      targetBand.style.left = percent((lowU + highU) / 2);
+      targetBand.style.width = percent(highU - lowU);
+      targetTag.style.left = percent(midiToU(midi));
+      targetTag.textContent = next.note;
     },
   };
 }
