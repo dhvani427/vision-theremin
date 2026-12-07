@@ -59,7 +59,7 @@ frame is one new video frame passed to MediaPipe.
 | **Both hands detected** | Percentage of processed frames since the last reset where both hands were detected |
 | **Frames** | Number of processed frames since the last reset |
 
-**Start 20-second trial** gives a 3-second countdown to get both hands in
+**Start 20 s trial** gives a 3-second countdown to get both hands in
 position, then resets the numbers, collects for 20 seconds and freezes them
 automatically. The camera and instrument keep running. **Reset trial** starts a
 new manual trial, and **Stop trial** freezes the numbers so lowering your hands

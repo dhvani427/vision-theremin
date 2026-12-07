@@ -189,7 +189,7 @@ function renderTrial(now) {
 
   let label = "";
   let value = "";
-  let buttonText = `Start ${TRIAL_MS / 1000}-second trial`;
+  let buttonText = `Start ${TRIAL_MS / 1000} s trial`;
   if (s.phase === "countdown") {
     label = "Starting in";
     value = String(s.countdownSeconds);

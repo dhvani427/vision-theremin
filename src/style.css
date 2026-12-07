@@ -733,13 +733,19 @@ button:focus-visible {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 1rem 2rem;
+  gap: 1rem 1.25rem;
   padding-top: 0.75rem;
   border-top: 1.5px solid var(--line);
 }
 
+/* Slightly tighter than the other labels, so the five numbers and the three
+   buttons fit on one line when there is room. */
+.metrics .hud-label {
+  letter-spacing: 0.1em;
+}
+
 .metric {
-  min-width: 5.5rem;
+  min-width: 4.5rem;
 }
 
 .metric-value {
@@ -756,6 +762,14 @@ button:focus-visible {
   justify-content: flex-end;
   gap: 0.5rem;
   margin-left: auto;
+}
+
+/* Smaller than the other buttons so the three fit on the same line as the
+   numbers instead of needing a row of their own. */
+.metrics-actions .btn-secondary {
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }
 
 /* The optional timed trial gets the accent color so it stands out from the
